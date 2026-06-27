@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencatatan Cashflow Pawon Wetan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pawon: {
+                            brown: '#8B3A22',
+                            brown_dark: '#6A2A17',
+                            amber: '#E69F3C',
+                            green: '#4E6E4D',
+                            cream: '#F8F3E6',
+                            dark: '#2C1A14',
+                            light: '#FFFDF9'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .table-container::-webkit-scrollbar { height: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb { background: #8B3A22; border-radius: 4px; opacity: 0.5; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #6A2A17; }
+    </style>
+</head>
+<body class="bg-pawon-cream text-pawon-dark min-h-screen">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="fixed inset-0 bg-pawon-cream z-[100] flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl border border-pawon-brown/20 w-full max-w-sm text-center">
+            <div class="h-24 w-24 mx-auto mb-6">
+                <img src="https://lh3.googleusercontent.com/d/1KlUfwkQXPDI0NJbkWl104an-GxSrce3Z" 
+                     alt="Logo Pawon Wetan" 
+                     class="h-full w-full object-contain">
+            </div>
+            <h2 class="text-xl font-bold text-pawon-brown mb-2">Login Pawon Wetan</h2>
+            <p class="text-sm text-pawon-dark/60 mb-6">Masukkan PIN untuk mengakses data keuangan</p>
+            <input type="password" id="pin-input" maxlength="6" placeholder="PIN" 
+                   class="w-full text-center text-2xl tracking-[0.5em] py-3 px-4 bg-pawon-cream border border-pawon-brown/30 rounded-lg focus:ring-2 focus:ring-pawon-amber outline-none mb-4">
+            <button onclick="checkPin()" class="w-full bg-pawon-brown text-white py-3 rounded-lg font-bold hover:bg-pawon-brown_dark transition-colors">
+                Masuk
+            </button>
+            <p id="pin-error" class="text-red-500 text-sm mt-4 hidden">PIN Salah!</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTENT (Hidden initially) -->
+    <div id="main-app" class="hidden">
+        <nav class="bg-black border-b-4 border-pawon-brown shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="h-16 w-16">
+                        <img src="https://lh3.googleusercontent.com/d/1KlUfwkQXPDI0NJbkWl104an-GxSrce3Z" alt="Logo" class="h-full w-full object-contain">
+                    </div>
+                    <h1 class="text-white text-lg sm:text-xl font-bold">Cashflow Pawon Wetan</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <select id="monthFilter" onchange="renderAll()" class="bg-pawon-amber text-pawon-dark font-semibold px-4 py-2 rounded-lg outline-none cursor-pointer">
+                        <option value="all">Semua Waktu</option>
+                    </select>
+                    <button onclick="logout()" class="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition-colors text-sm">
+                        Log Out
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-pawon-light rounded-2xl shadow-sm p-6 border border-pawon-brown/20 flex items-center gap-4">
+                    <div class="bg-pawon-green/10 p-4 rounded-xl text-pawon-green border border-pawon-green/20">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-pawon-dark/70 font-medium">Total Pemasukan</p>
+                        <h3 id="sum-income" class="text-2xl font-bold text-pawon-green mt-1">Rp 0</h3>
+                    </div>
+                </div>
+                
+                <div class="bg-pawon-light rounded-2xl shadow-sm p-6 border border-pawon-brown/20 flex items-center gap-4">
+                    <div class="bg-pawon-brown/10 p-4 rounded-xl text-pawon-brown border border-pawon-brown/20">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-pawon-dark/70 font-medium">Total Pengeluaran</p>
+                        <h3 id="sum-expense" class="text-2xl font-bold text-pawon-brown mt-1">Rp 0</h3>
+                    </div>
+                </div>
+
+                <div class="bg-pawon-light rounded-2xl shadow-sm p-6 border border-pawon-brown/20 flex items-center gap-4">
+                    <div class="bg-pawon-amber/20 p-4 rounded-xl text-pawon-brown_dark border border-pawon-amber/40">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-pawon-dark/70 font-medium">Sisa Saldo</p>
+                        <h3 id="sum-balance" class="text-2xl font-bold text-pawon-dark mt-1">Rp 0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <section class="lg:col-span-1 bg-pawon-light rounded-2xl shadow-sm p-6 border border-pawon-brown/20 h-fit">
+                    <h2 class="text-lg font-bold text-pawon-dark mb-6 flex items-center gap-2">Tambah Transaksi</h2>
+                    <form id="transactionForm" class="space-y-4">
+                        <input type="date" id="t-date" required class="w-full px-4 py-2 border rounded-lg">
+                        <input type="text" id="t-desc" required placeholder="Keterangan" class="w-full px-4 py-2 border rounded-lg">
+                        <select id="t-type" onchange="updateCategoryOptions()" class="w-full px-4 py-2 border rounded-lg">
+                            <option value="out">Pengeluaran</option>
+                            <option value="in">Pemasukan</option>
+                        </select>
+                        <select id="t-category" required class="w-full px-4 py-2 border rounded-lg"></select>
+                        <input type="number" id="t-amount" required placeholder="Nominal (Rp)" class="w-full px-4 py-2 border rounded-lg">
+                        <button type="submit" class="w-full bg-pawon-brown text-white py-3 rounded-lg font-bold">Simpan</button>
+                    </form>
+                </section>
+
+                <section class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-pawon-light rounded-2xl p-6 border border-pawon-brown/20">
+                        <canvas id="expensePieChart"></canvas>
+                    </div>
+                    <div class="bg-pawon-light rounded-2xl p-6 border border-pawon-brown/20">
+                        <canvas id="trendBarChart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <section class="bg-pawon-light rounded-2xl shadow-sm border border-pawon-brown/20 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-pawon-brown/10">
+                        <tr>
+                            <th class="p-4">Tanggal</th>
+                            <th class="p-4">Keterangan</th>
+                            <th class="p-4">Kategori</th>
+                            <th class="p-4 text-right">Pemasukan</th>
+                            <th class="p-4 text-right">Pengeluaran</th>
+                            <th class="p-4 text-right">Saldo</th>
+                            <th class="p-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        function checkPin() {
+            const pin = document.getElementById('pin-input').value;
+            if (pin === '062026') {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+            } else {
+                document.getElementById('pin-error').classList.remove('hidden');
+                document.getElementById('pin-input').value = '';
+            }
+        }
+
+        function logout() {
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+        }
+
+        const categories = {
+            in: ['Penjualan Makanan', 'Penjualan Minuman', 'Modal Tambahan', 'Pendapatan Lainnya'],
+            out: ['Bahan Baku', 'Kemasan', 'Operasional', 'Gaji', 'Sewa', 'Pemasaran', 'Transport', 'Lainnya']
+        };
+
+        let transactions = JSON.parse(localStorage.getItem('keuangan_makanan')) || [];
+        let expenseChartInstance = null;
+        let trendChartInstance = null;
+
+        const formatRupiah = (number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+
+        const updateMonthDropdown = () => {
+            const dropdown = document.getElementById('monthFilter');
+            if(!dropdown) return;
+            const currentSelected = dropdown.value;
+            dropdown.innerHTML = '<option value="all">Semua Waktu</option>';
+            const months = new Set(transactions.map(t => t.date.substring(0, 7)));
+            Array.from(months).sort().reverse().forEach(month => {
+                const [y, m] = month.split('-');
+                const monthName = new Date(y, m - 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+                const option = document.createElement('option');
+                option.value = month;
+                option.text = monthName;
+                dropdown.appendChild(option);
+            });
+            dropdown.value = currentSelected;
+        };
+
+        const updateCategoryOptions = () => {
+            const type = document.getElementById('t-type').value;
+            const categorySelect = document.getElementById('t-category');
+            categorySelect.innerHTML = categories[type].map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        };
+
+        const renderAll = () => {
+            const filterMonth = document.getElementById('monthFilter').value;
+            let sortedTransactions = [...transactions].sort((a, b) => new Date(a.date) - new Date(b.date));
+            let runningBalance = 0;
+            let periodIncome = 0;
+            let periodExpense = 0;
+            let endBalance = 0;
+            let tableData = [];
+            let expenseByCategory = {};
+            let monthlyTrend = {};
+
+            sortedTransactions.forEach(t => {
+                if (t.type === 'in') runningBalance += t.amount;
+                else runningBalance -= t.amount;
+                t.balance = runningBalance;
+                const tMonth = t.date.substring(0, 7);
+
+                if (filterMonth === 'all' || filterMonth === tMonth) {
+                    tableData.push(t);
+                    if (t.type === 'in') periodIncome += t.amount;
+                    else {
+                        periodExpense += t.amount;
+                        expenseByCategory[t.category] = (expenseByCategory[t.category] || 0) + t.amount;
+                    }
+                }
+                if (filterMonth === 'all' || tMonth <= filterMonth) endBalance = runningBalance;
+                if (!monthlyTrend[tMonth]) monthlyTrend[tMonth] = { in: 0, out: 0 };
+                monthlyTrend[tMonth][t.type] += t.amount;
+            });
+
+            document.getElementById('sum-income').innerText = formatRupiah(periodIncome);
+            document.getElementById('sum-expense').innerText = formatRupiah(periodExpense);
+            document.getElementById('sum-balance').innerText = formatRupiah(endBalance);
+            
+            const tableBody = document.getElementById('table-body');
+            tableBody.innerHTML = '';
+            tableData.reverse().forEach(t => {
+                const isIncome = t.type === 'in';
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="p-4 text-sm">${t.date}</td>
+                    <td class="p-4 text-sm">${t.desc}</td>
+                    <td class="p-4 text-sm">${t.category}</td>
+                    <td class="p-4 text-sm text-right text-green-600">${isIncome ? formatRupiah(t.amount) : '-'}</td>
+                    <td class="p-4 text-sm text-right text-red-600">${!isIncome ? formatRupiah(t.amount) : '-'}</td>
+                    <td class="p-4 text-sm text-right font-bold">${formatRupiah(t.balance)}</td>
+                    <td class="p-4 text-center"><button onclick="deleteTransaction(${t.id})" class="text-red-500">Hapus</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            renderCharts(expenseByCategory, monthlyTrend);
+        };
+
+        const renderCharts = (expenseByCategory, monthlyTrend) => {
+            if (expenseChartInstance) expenseChartInstance.destroy();
+            if (trendChartInstance) trendChartInstance.destroy();
+            expenseChartInstance = new Chart(document.getElementById('expensePieChart'), {
+                type: 'doughnut',
+                data: { labels: Object.keys(expenseByCategory), datasets: [{ data: Object.values(expenseByCategory), backgroundColor: ['#8B3A22', '#E69F3C', '#4E6E4D'] }] }
+            });
+            trendChartInstance = new Chart(document.getElementById('trendBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(monthlyTrend),
+                    datasets: [
+                        { label: 'Masuk', data: Object.values(monthlyTrend).map(x => x.in), backgroundColor: '#4E6E4D' },
+                        { label: 'Keluar', data: Object.values(monthlyTrend).map(x => x.out), backgroundColor: '#8B3A22' }
+                    ]
+                }
+            });
+        };
+
+        window.deleteTransaction = (id) => {
+            transactions = transactions.filter(t => t.id !== id);
+            localStorage.setItem('keuangan_makanan', JSON.stringify(transactions));
+            renderAll();
+        };
+
+        document.getElementById('transactionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            transactions.push({
+                id: Date.now(),
+                date: document.getElementById('t-date').value,
+                desc: document.getElementById('t-desc').value,
+                type: document.getElementById('t-type').value,
+                category: document.getElementById('t-category').value,
+                amount: parseInt(document.getElementById('t-amount').value)
+            });
+            localStorage.setItem('keuangan_makanan', JSON.stringify(transactions));
+            updateMonthDropdown();
+            renderAll();
+            e.target.reset();
+        });
+
+        window.onload = () => {
+            document.getElementById('t-date').value = new Date().toISOString().split('T')[0];
+            updateCategoryOptions();
+            updateMonthDropdown();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
